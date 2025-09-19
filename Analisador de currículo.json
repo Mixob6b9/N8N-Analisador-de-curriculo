@@ -1,0 +1,376 @@
+{
+  "name": "Analisador de currículo",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 4096
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        192
+      ],
+      "id": "6bca5442-843c-48af-8727-aa6512661ba6",
+      "name": "IA GROQ para resumo",
+      "credentials": {
+        "groqApi": {
+          "id": "MhArjWZX8bgNrwY7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 4096
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -240
+      ],
+      "id": "6dade06f-3337-4157-a710-042e06a312ae",
+      "name": "IA GROQ para match de vaga",
+      "credentials": {
+        "groqApi": {
+          "id": "MhArjWZX8bgNrwY7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Criar analise qualitativa deste curriculo: {{ $json.text }}",
+        "options": {
+          "systemMessage": "Você é um avaliador de currículo para a vaga de engenheiro de Cloud. Analise o currículo fornecido e gere uma análise qualitativa resumida (4-5 linhas) em formato de comentário, destacando pontos fortes e lacunas em relação aos requisitos da vaga."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -288,
+        -16
+      ],
+      "id": "d8797c6a-2aa5-45a3-b659-d6e84ff03c16",
+      "name": "IA para resumo de currículo"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=O currículo do candidato é esse:\n {{ $json.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Você é um analisador de currículo para a vaga de engenheiro de cloud. Com base nos requisitos da vaga, responda apenas com JSON: { \"match\": true } se o currículo combina, ou { \"match\": false } caso contrário."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -288,
+        -480
+      ],
+      "id": "5b045153-c131-4cf3-baec-72aaa03ff6fc",
+      "name": "IA para match"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "Curriculo",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -160
+      ],
+      "id": "3adfe627-4bc4-41b4-926c-9ebb5c42c90d",
+      "name": "Extrator de PDF"
+    },
+    {
+      "parameters": {
+        "formTitle": "Candidatar para uma vaga",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nome",
+              "placeholder": "Indicação de nome",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Curriculo",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        -992,
+        -160
+      ],
+      "id": "63f9d0dc-8aa9-49eb-9937-81abd1335a8e",
+      "name": "Input de currículo",
+      "webhookId": "573037a7-be3d-4d25-948e-28842b38cd9b"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"match\": true\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -16,
+        -240
+      ],
+      "id": "c46e0328-08a2-4136-b44b-344d8d912abc",
+      "name": "Parser para dados estruturados"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        352,
+        -272
+      ],
+      "id": "950d0c5e-a0fb-47c3-9c81-03f7ee3a7d74",
+      "name": "Merge de perfil"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4bb2ed45-7ee9-41d8-854e-c738cfc8d596",
+              "name": "resume",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        64,
+        -16
+      ],
+      "id": "7e52cf44-11ba-4baf-9f35-680f4e962cc6",
+      "name": "Filtro de currículo"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9e4d8623-29a8-4ca7-a6c0-5889912bc8b0",
+              "name": "match",
+              "value": "={{ $json.output }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        64,
+        -480
+      ],
+      "id": "84b45ab5-6f74-492e-80ec-9223e4eed65b",
+      "name": "Filtro de match"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "356e2e17-b301-467b-b8fd-f47018320fae",
+              "leftValue": "={{ $json.match.match }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b9a87f2c-dca5-4861-8c11-804763b11233",
+              "leftValue": "={{ $json.resume }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        -272
+      ],
+      "id": "16bc6d65-f201-4462-9338-6d3db1cf27df",
+      "name": "Redirecionador"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "IA GROQ para resumo": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "IA para resumo de currículo",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA GROQ para match de vaga": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "IA para match",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrator de PDF": {
+      "main": [
+        [
+          {
+            "node": "IA para match",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IA para resumo de currículo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input de currículo": {
+      "main": [
+        [
+          {
+            "node": "Extrator de PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser para dados estruturados": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "IA para match",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA para match": {
+      "main": [
+        [
+          {
+            "node": "Filtro de match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA para resumo de currículo": {
+      "main": [
+        [
+          {
+            "node": "Filtro de currículo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro de currículo": {
+      "main": [
+        [
+          {
+            "node": "Merge de perfil",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Filtro de match": {
+      "main": [
+        [
+          {
+            "node": "Merge de perfil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge de perfil": {
+      "main": [
+        [
+          {
+            "node": "Redirecionador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b31c20da-bf32-423d-9fe2-0f7e61102bcf",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a4d645a286e3d6f5f5b456a72f33caf2f8b6cd16f6d14eb8cc4292d82a0f0ad0"
+  },
+  "id": "kXkFuHU2wFKodzjT",
+  "tags": []
+}
